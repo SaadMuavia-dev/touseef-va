@@ -1,13 +1,7 @@
 # Touseef VA website
 
-Static site (HTML/CSS/JS), no build step.
+Static HTML/CSS/JS, no build step. Pages: index, services, pricing, faq, about, contact, 404.
 
-Pages: index, services, pricing, faq, about, contact (+ 404).
-
-## Domain change
-SEO tags use `https://touseef-va.vercel.app`. If your final domain is different, run in this folder:
-
-    grep -rl "touseef-va.vercel.app" . | xargs sed -i 's#touseef-va.vercel.app#YOUR-DOMAIN.com#g'
-
-## Contact form
-EmailJS keys live in `assets/config.js` (public key only).
+Colors: edit variables at top of `assets/style.css`.
+Contact: EmailJS keys + WhatsApp number in `assets/config.js`; logic in `assets/site.js`.
+Photo: `assets/touseef.jpg` (square 1:1).
