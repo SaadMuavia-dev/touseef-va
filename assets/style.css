@@ -1,4 +1,4 @@
-:root{--bg:#0f172a;--bg2:#111c33;--card:#1e293b;--line:#334155;--text:#e2e8f0;--mut:#94a3b8;--acc:#f59e0b;--acc2:#d97706;--ink:#0f172a}
+:root{--bg:#162342;--bg2:#111c33;--card:#243551;--line:#253751;--text:#e2e8f0;--mut:#597295;--acc:#f59e0b;--acc2:#d97706;--ink:#0f172a}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;font:400 17px/1.65 "IBM Plex Sans",system-ui,sans-serif;color:var(--text);background:var(--bg);overflow-x:hidden}
 h1,h2,h3,.brand b,.fb{font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;line-height:1.12;letter-spacing:-.02em;color:#fff}
