@@ -1,13 +1,13 @@
 :root{
-  --bg:#1f499e;
-  --bg2:#1e087c;
-  --card:#845207;
-  --line:#312033;
-  --text:#10264d;
-  --mut:#4a5e7c;
-  --acc:#e5f50b;
-  --acc2:#c9d800;
-  --ink:#0f172a;
+ --bg: #254477;
+--bg2: #14506d;
+--card: #164968;
+--line: #52677f;
+--text: #f1f5f9;
+--mut: #b8c4d3;
+--acc: #e5f50be4;
+--acc2: #f59e0b;
+--ink: #26364d;
 }
 
 * {
