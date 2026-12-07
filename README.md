@@ -2,7 +2,7 @@
 
 Static site (HTML/CSS/JS), no build step.
 
-Pages: index, about, pricing, faq, contact (+ 404). Services live on the home page (#services).
+Pages: index, services, pricing, faq, about, contact (+ 404).
 
 ## Domain change
 SEO tags use `https://touseef-va.vercel.app`. If your final domain is different, run in this folder:

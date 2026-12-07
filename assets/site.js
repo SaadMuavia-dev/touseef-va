@@ -1,42 +1,7 @@
-/* floating elements + scroll reveal (GSAP + ScrollTrigger from CDN; page works without them) */
-(function () {
-  var g = window.gsap;
-  if (!g || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-  try {
-    if (window.ScrollTrigger) g.registerPlugin(window.ScrollTrigger);
-
-    /* floating background shapes */
-    document.querySelectorAll('.fl').forEach(function (el, i) {
-      g.to(el, {
-        y: g.utils.random(-28, 28), x: g.utils.random(-22, 22), rotation: g.utils.random(-25, 25),
-        duration: g.utils.random(3.2, 5.5), ease: 'sine.inOut', repeat: -1, yoyo: true, delay: i * 0.2
-      });
-    });
-
-    /* hero picture + stats float gently */
-    document.querySelectorAll('.hero figure').forEach(function (el) {
-      g.to(el, { y: -12, duration: 3.4, ease: 'sine.inOut', repeat: -1, yoyo: true });
-    });
-    document.querySelectorAll('.stats > div').forEach(function (el, i) {
-      g.to(el, { y: -6, duration: 2.4 + i * 0.4, ease: 'sine.inOut', repeat: -1, yoyo: true });
-    });
-
-    /* reveal on scroll */
-    if (window.ScrollTrigger) {
-      g.utils.toArray('.grid .card, .steps li, details, .checks li, .links3 .card, .chips li, section h2').forEach(function (el) {
-        g.from(el, {
-          y: 34, opacity: 0, duration: 0.7, ease: 'power3.out',
-          scrollTrigger: { trigger: el, start: 'top 90%', once: true }
-        });
-      });
-    }
-  } catch (err) { console.warn('Animation skipped:', err); }
-})();
-
 (function () {
   var d = document;
 
-  /* mobile menu */
+  /* ---------- mobile menu ---------- */
   var b = d.querySelector('.burger'), m = d.getElementById('menu');
   if (b && m) {
     b.addEventListener('click', function () {
@@ -44,80 +9,122 @@
       b.setAttribute('aria-expanded', o);
     });
     m.addEventListener('click', function (e) {
-      if (e.target.tagName === 'A') { m.classList.remove('open'); b.setAttribute('aria-expanded', false); }
+      if (e.target.tagName === 'A') {
+        m.classList.remove('open');
+        b.setAttribute('aria-expanded', false);
+      }
     });
   }
 
-  /* contact form (EmailJS) */
-  var f = d.getElementById('ejs-form');
-  if (!f) return;
+  /* ---------- contact: WhatsApp or Email ---------- */
+  var wa = d.getElementById('wa-form'), em = d.getElementById('ejs-form');
+  if (!wa || !em) return;
 
-  var st = d.getElementById('form-status');
-  var topic = d.getElementById('topic');
-  var modal = d.getElementById('msg-modal');
-  var lastFocus = null;
+  var cfg = window.EMAILJS_CONFIG || {};
+  var WA_NUMBER = String(cfg.WHATSAPP_NUMBER || '923207659734').replace(/\D/g, '');
+  var FALLBACK = 'Please email toseef.commerce@gmail.com or WhatsApp +92 320 7659734.';
 
-  /* preselect topic from ?topic=... */
-  var q = new URLSearchParams(location.search).get('topic');
-  if (q && topic) {
-    for (var i = 0; i < topic.options.length; i++) {
-      if (topic.options[i].text === q) topic.selectedIndex = i;
-    }
+  function field(form, name) { return form.elements.namedItem(name); }
+  function status(form) { return form.querySelector('.form-status'); }
+  function say(form, cls, text) {
+    var s = status(form);
+    s.className = 'form-status' + (cls ? ' ' + cls : '');
+    s.textContent = text;
+    return s;
   }
 
-  /* popup */
-  function openModal(ok, title, text) {
-    if (!modal) { alert(title + '\n' + text); return; }
-    var box = modal.querySelector('.modal-box');
-    d.getElementById('modal-title').textContent = title;
-    d.getElementById('modal-text').textContent = text;
-    var ic = d.getElementById('modal-ic');
-    ic.className = 'modal-ic ' + (ok ? 'ok' : 'err');
-    ic.textContent = ok ? '\u2713' : '!';
-    lastFocus = d.activeElement;
-    modal.hidden = false;
-    d.body.style.overflow = 'hidden';
-    box.focus();
+  /* switch between the two forms */
+  var radios = d.querySelectorAll('input[name="via"]');
+  function show(via) {
+    wa.hidden = via !== 'whatsapp';
+    em.hidden = via !== 'email';
   }
-  function closeModal() {
-    if (!modal || modal.hidden) return;
-    modal.hidden = true;
-    d.body.style.overflow = '';
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
-  }
-  if (modal) {
-    d.getElementById('modal-close').addEventListener('click', closeModal);
-    modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+  for (var i = 0; i < radios.length; i++) {
+    radios[i].addEventListener('change', function () { if (this.checked) show(this.value); });
   }
 
-  function setStatus(cls, text) { st.className = 'form-status ' + cls; st.textContent = text; }
+  /* ?topic=Free+Audit+Request and ?via=email deep links */
+  var params = new URLSearchParams(location.search);
+  var topic = params.get('topic');
+  if (topic) {
+    [wa, em].forEach(function (f) {
+      var sel = field(f, 'form_type');
+      for (var k = 0; k < sel.options.length; k++) {
+        if (sel.options[k].text === topic) sel.selectedIndex = k;
+      }
+    });
+  }
+  var via = params.get('via');
+  if (via === 'email' || via === 'whatsapp') {
+    for (var j = 0; j < radios.length; j++) radios[j].checked = radios[j].value === via;
+    show(via);
+  }
 
-  f.addEventListener('submit', function (e) {
+  /* ---------- WhatsApp: build one message, open the chat ---------- */
+  var waBusy = false;
+  wa.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (!f.checkValidity()) { f.reportValidity(); return; }
+    if (waBusy) return;
+    if (!wa.checkValidity()) { wa.reportValidity(); return; }
 
-    var c = window.EMAILJS_CONFIG;
-    if (!window.emailjs || !c || !c.SERVICE_ID || !c.TEMPLATE_ID || !c.PUBLIC_KEY) {
-      setStatus('err', 'The form could not load. Please email toseef.commerce@gmail.com or WhatsApp +92 320 7659734.');
-      openModal(false, 'Could not send', 'The form could not load. Please email toseef.commerce@gmail.com or WhatsApp +92 320 7659734.');
+    var text = [
+      'Hello Touseef, I am contacting you from your website.',
+      '',
+      'Name: ' + field(wa, 'name').value.trim(),
+      'I want to: ' + field(wa, 'form_type').value,
+      '',
+      'Message:',
+      field(wa, 'message').value.trim()
+    ].join('\n');
+    var url = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
+
+    waBusy = true;
+    var w = window.open(url, '_blank');
+    if (w) { try { w.opener = null; } catch (_) {} }
+    else { window.location.href = url; }   /* pop-up blocked: redirect this tab */
+
+    var s = say(wa, 'ok', 'Opening WhatsApp. Tap Send in the chat to deliver your message. ');
+    var a = d.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.textContent = 'Did not open? Tap here.';
+    s.appendChild(a);
+    setTimeout(function () { waBusy = false; }, 2000);
+  });
+
+  /* ---------- Email: send through EmailJS ---------- */
+  em.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!em.checkValidity()) { em.reportValidity(); return; }
+
+    /* honeypot: bots fill the hidden field, people never see it */
+    if (field(em, 'website').value) {
+      say(em, 'ok', 'Thank you! Your message has been sent. I will reply soon.');
+      em.reset();
       return;
     }
 
-    f.elements.goals.value = f.elements.message.value;
-    var btn = f.querySelector('button[type=submit]'), old = btn.textContent;
-    btn.disabled = true; btn.textContent = 'Sending\u2026'; setStatus('', '');
+    var c = window.EMAILJS_CONFIG;
+    if (!window.emailjs || !c) {
+      say(em, 'err', 'Email could not be sent right now. ' + FALLBACK);
+      return;
+    }
 
-    emailjs.sendForm(c.SERVICE_ID, c.TEMPLATE_ID, f, { publicKey: c.PUBLIC_KEY }).then(function () {
-      f.reset();
-      if (topic) topic.selectedIndex = 0;
-      setStatus('ok', 'Message sent successfully.');
-      openModal(true, 'Message sent successfully!', 'Thank you. I received your message and will reply soon.');
-    }, function (err) {
-      console.error('EmailJS error:', err);
-      var msg = 'Sorry, your message could not be sent. Please email toseef.commerce@gmail.com or WhatsApp +92 320 7659734.';
-      setStatus('err', msg);
-      openModal(false, 'Message not sent', msg);
-    }).then(function () { btn.disabled = false; btn.textContent = old; });
+    field(em, 'goals').value = field(em, 'message').value;
+    var btn = em.querySelector('button[type=submit]'), old = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Sending…';
+    say(em, '', '');
+
+    emailjs.sendForm(c.SERVICE_ID, c.TEMPLATE_ID, em, { publicKey: c.PUBLIC_KEY }).then(
+      function () {
+        say(em, 'ok', 'Thank you! Your message has been sent. I will reply soon.');
+        em.reset();
+      },
+      function (err) {
+        console.error(err);
+        say(em, 'err', 'Sorry, it could not be sent. ' + FALLBACK);
+      }
+    ).then(function () {
+      btn.disabled = false; btn.textContent = old;
+    });
   });
 })();
